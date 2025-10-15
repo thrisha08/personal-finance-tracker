@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Budgets - Personal Finance Tracker</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    <link th:href="@{/css/style.css}" rel="stylesheet">
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container">
+            <a class="navbar-brand" th:href="@{/dashboard}">
+                <i class="bi bi-wallet2"></i> Personal Finance Tracker
+            </a>
+            
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" th:href="@{/dashboard}">
+                            <i class="bi bi-speedometer2"></i> Dashboard
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" th:href="@{/transactions}">
+                            <i class="bi bi-arrow-left-right"></i> Transactions
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link active" th:href="@{/budgets}">
+                            <i class="bi bi-pie-chart"></i> Budgets
+                        </a>
+                    </li>
+                </ul>
+                
+                <ul class="navbar-nav">
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" 
+                           data-bs-toggle="dropdown" aria-expanded="false" 
+                           th:text="${#authentication.name}">
+                            User
+                        </a>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" th:href="@{/logout}">
+                                <i class="bi bi-box-arrow-right"></i> Logout
+                            </a></li>
+                        </ul>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container my-4">
+        <!-- Success/Error Messages -->
+        <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="bi bi-check-circle"></i> <span th:text="${successMessage}">Success message</span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        
+        <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="bi bi-exclamation-triangle"></i> <span th:text="${errorMessage}">Error message</span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+
+        <!-- Page Header -->
+        <div class="row">
+            <div class="col">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h2>
+                        <i class="bi bi-pie-chart"></i> My Budgets
+                    </h2>
+                    <a th:href="@{/budgets/new}" class="btn btn-primary">
+                        <i class="bi bi-plus-lg"></i> Create Budget
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filters -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h6 class="card-title mb-0">
+                    <i class="bi bi-funnel"></i> Filter Budgets
+                </h6>
+            </div>
+            <div class="card-body">
+                <form th:action="@{/budgets}" method="get" class="row g-3">
+                    <div class="col-md-3">
+                        <label for="year" class="form-label">Year</label>
+                        <select class="form-select" name="year" id="year" th:value="${selectedYear}">
+                            <option value="">All Years</option>
+                            <option th:each="y : ${#numbers.sequence(2020, 2030)}" 
+                                    th:value="${y}" 
+                                    th:text="${y}"
+                                    th:selected="${selectedYear != null && selectedYear == y}">
+                            </option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label for="month" class="form-label">Month</label>
+                        <select class="form-select" name="month" id="month" th:value="${selectedMonth}">
+                            <option value="">All Months</option>
+                            <option value="1" th:selected="${selectedMonth != null && selectedMonth == 1}">January</option>
+                            <option value="2" th:selected="${selectedMonth != null && selectedMonth == 2}">February</option>
+                            <option value="3" th:selected="${selectedMonth != null && selectedMonth == 3}">March</option>
+                            <option value="4" th:selected="${selectedMonth != null && selectedMonth == 4}">April</option>
+                            <option value="5" th:selected="${selectedMonth != null && selectedMonth == 5}">May</option>
+                            <option value="6" th:selected="${selectedMonth != null && selectedMonth == 6}">June</option>
+                            <option value="7" th:selected="${selectedMonth != null && selectedMonth == 7}">July</option>
+                            <option value="8" th:selected="${selectedMonth != null && selectedMonth == 8}">August</option>
+                            <option value="9" th:selected="${selectedMonth != null && selectedMonth == 9}">September</option>
+                            <option value="10" th:selected="${selectedMonth != null && selectedMonth == 10}">October</option>
+                            <option value="11" th:selected="${selectedMonth != null && selectedMonth == 11}">November</option>
+                            <option value="12" th:selected="${selectedMonth != null && selectedMonth == 12}">December</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3 d-flex align-items-end">
+                        <button type="submit" class="btn btn-outline-primary me-2">
+                            <i class="bi bi-search"></i> Filter
+                        </button>
+                        <a th:href="@{/budgets}" class="btn btn-outline-secondary">
+                            <i class="bi bi-x-lg"></i> Clear
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Budgets Cards -->
+        <div th:if="${budgets.isEmpty()}" class="card">
+            <div class="card-body text-center py-5">
+                <i class="bi bi-pie-chart display-4 text-muted"></i>
+                <p class="text-muted mt-3">No budgets found. <a th:href="@{/budgets/new}">Create your first budget</a></p>
+            </div>
+        </div>
+
+        <div th:if="${!budgets.isEmpty()}" class="row">
+            <div class="col-md-6 col-lg-4 mb-4" th:each="budget : ${budgets}">
+                <div class="card h-100">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <div class="d-flex align-items-center gap-2">
+                            <h6 class="card-title mb-0">
+                                <span class="badge rounded-pill bg-info" th:text="${budget.category.name}">Category</span>
+                            </h6>
+                            <!-- Alert badges -->
+                            <span th:if="${budgetSpendingData[budget.id]['isOverBudget']}" 
+                                  class="badge bg-danger" title="Over budget">
+                                <i class="bi bi-exclamation-triangle"></i> Over
+                            </span>
+                            <span th:if="${!budgetSpendingData[budget.id]['isOverBudget'] && budgetSpendingData[budget.id]['shouldAlert']}" 
+                                  class="badge bg-warning" title="Alert threshold reached">
+                                <i class="bi bi-exclamation"></i> Alert
+                            </span>
+                        </div>
+                        <small class="text-muted">
+                            <span th:switch="${budget.month}">
+                                <span th:case="1">Jan</span>
+                                <span th:case="2">Feb</span>
+                                <span th:case="3">Mar</span>
+                                <span th:case="4">Apr</span>
+                                <span th:case="5">May</span>
+                                <span th:case="6">Jun</span>
+                                <span th:case="7">Jul</span>
+                                <span th:case="8">Aug</span>
+                                <span th:case="9">Sep</span>
+                                <span th:case="10">Oct</span>
+                                <span th:case="11">Nov</span>
+                                <span th:case="12">Dec</span>
+                            </span>
+                            <span th:text="${budget.year}">2025</span>
+                        </small>
+                    </div>
+                    <div class="card-body">
+                        <!-- Budget Amount -->
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="text-muted">Budget Amount</span>
+                                <span class="fw-bold text-primary" 
+                                      th:text="'$' + ${#numbers.formatDecimal(budget.amount, 0, 'COMMA', 2, 'POINT')}">
+                                    $0.00
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- Spent Amount -->
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="text-muted">Spent</span>
+                                <span class="fw-bold" 
+                                      th:classappend="${budgetSpendingData[budget.id]['isOverBudget']} ? 'text-danger' : 'text-warning'"
+                                      th:text="'$' + ${#numbers.formatDecimal(budgetSpendingData[budget.id]['spentAmount'], 0, 'COMMA', 2, 'POINT')}">
+                                    $0.00
+                                </span>
+                            </div>
+                            
+                            <!-- Progress Bar -->
+                            <div class="progress" style="height: 8px;">
+                                <div class="progress-bar" role="progressbar" 
+                                     th:classappend="${budgetSpendingData[budget.id]['isOverBudget']} ? 'bg-danger' : (${budgetSpendingData[budget.id]['shouldAlert']} ? 'bg-warning' : 'bg-success')"
+                                     th:style="'width: ' + ${budgetSpendingData[budget.id]['spentPercentage']} + '%'"></div>
+                            </div>
+                            <small class="text-muted" 
+                                   th:text="${#numbers.formatDecimal(budgetSpendingData[budget.id]['spentPercentage'], 0, 'COMMA', 1, 'POINT')} + '% of budget used'">
+                                0% of budget used
+                            </small>
+                        </div>
+
+                        <!-- Remaining Amount -->
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="text-muted">Remaining</span>
+                                <span class="fw-bold" 
+                                      th:classappend="${budgetSpendingData[budget.id]['remainingAmount'].compareTo(T(java.math.BigDecimal).ZERO) >= 0} ? 'text-success' : 'text-danger'"
+                                      th:text="'$' + ${#numbers.formatDecimal(budgetSpendingData[budget.id]['remainingAmount'], 0, 'COMMA', 2, 'POINT')}">
+                                    $0.00
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="card-footer">
+                        <div class="btn-group w-100" role="group">
+                            <a th:href="@{/budgets/{id}/edit(id=${budget.id})}" 
+                               class="btn btn-outline-primary btn-sm">
+                                <i class="bi bi-pencil"></i> Edit
+                            </a>
+                            <form th:action="@{/budgets/{id}/delete(id=${budget.id})}" 
+                                  method="post" style="display: inline; flex: 1;"
+                                  onsubmit="return confirm('Are you sure you want to delete this budget?')">
+                                <button type="submit" class="btn btn-outline-danger btn-sm w-100">
+                                    <i class="bi bi-trash"></i> Delete
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script th:src="@{/js/app.js}"></script>
+</body>
+</html>

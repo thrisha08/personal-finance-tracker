@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Transactions - Personal Finance Tracker</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    <link th:href="@{/css/style.css}" rel="stylesheet">
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container">
+            <a class="navbar-brand" th:href="@{/dashboard}">
+                <i class="bi bi-wallet2"></i> Personal Finance Tracker
+            </a>
+            
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" th:href="@{/dashboard}">
+                            <i class="bi bi-speedometer2"></i> Dashboard
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link active" th:href="@{/transactions}">
+                            <i class="bi bi-arrow-left-right"></i> Transactions
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" th:href="@{/budgets}">
+                            <i class="bi bi-pie-chart"></i> Budgets
+                        </a>
+                    </li>
+                </ul>
+                
+                <ul class="navbar-nav">
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" 
+                           data-bs-toggle="dropdown" aria-expanded="false" 
+                           th:text="${#authentication.name}">
+                            User
+                        </a>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" th:href="@{/logout}">
+                                <i class="bi bi-box-arrow-right"></i> Logout
+                            </a></li>
+                        </ul>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container my-4">
+        <!-- Success/Error Messages -->
+        <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="bi bi-check-circle"></i> <span th:text="${successMessage}">Success message</span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        
+        <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="bi bi-exclamation-triangle"></i> <span th:text="${errorMessage}">Error message</span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        
+        <!-- Budget Alert Messages -->
+        <div th:if="${budgetWarning}" class="alert alert-danger alert-dismissible fade show" role="alert">
+            <span th:text="${budgetWarning}">Budget warning</span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        
+        <div th:if="${budgetAlert}" class="alert alert-warning alert-dismissible fade show" role="alert">
+            <span th:text="${budgetAlert}">Budget alert</span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+
+        <!-- Page Header -->
+        <div class="row">
+            <div class="col">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h2>
+                        <i class="bi bi-arrow-left-right"></i> My Transactions
+                    </h2>
+                    <div class="d-flex gap-2">
+                        <div class="dropdown">
+                            <button class="btn btn-outline-danger dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                                <i class="bi bi-file-earmark-pdf"></i> Export PDF
+                            </button>
+                            <ul class="dropdown-menu">
+                                <li><a class="dropdown-item" th:href="@{/reports/current-month}">
+                                    <i class="bi bi-download"></i> Current Month
+                                </a></li>
+                                <li><a class="dropdown-item" th:href="@{/reports/current-year}">
+                                    <i class="bi bi-download"></i> Current Year
+                                </a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item" href="#" onclick="showCustomReportModal()">
+                                    <i class="bi bi-calendar-range"></i> Custom Date Range
+                                </a></li>
+                            </ul>
+                        </div>
+                        <a th:href="@{/transactions/new}" class="btn btn-primary">
+                            <i class="bi bi-plus-lg"></i> Add Transaction
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filters -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h6 class="card-title mb-0">
+                    <i class="bi bi-funnel"></i> Filter Transactions
+                </h6>
+            </div>
+            <div class="card-body">
+                <form th:action="@{/transactions}" method="get" class="row g-3">
+                    <div class="col-md-2">
+                        <label for="type" class="form-label">Type</label>
+                        <select class="form-select" name="type" id="type" th:value="${param.type}">
+                            <option value="">All Types</option>
+                            <option value="INCOME" th:selected="${param.type != null && param.type[0] == 'INCOME'}">Income</option>
+                            <option value="EXPENSE" th:selected="${param.type != null && param.type[0] == 'EXPENSE'}">Expense</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label for="categoryId" class="form-label">Category</label>
+                        <select class="form-select" name="categoryId" id="categoryId">
+                            <option value="">All Categories</option>
+                            <optgroup label="Income" th:if="${incomeCategories}">
+                                <option th:each="cat : ${incomeCategories}" 
+                                        th:value="${cat.id}" 
+                                        th:text="${cat.name}"
+                                        th:selected="${param.categoryId != null && param.categoryId[0] == cat.id.toString()}">
+                                </option>
+                            </optgroup>
+                            <optgroup label="Expense" th:if="${expenseCategories}">
+                                <option th:each="cat : ${expenseCategories}" 
+                                        th:value="${cat.id}" 
+                                        th:text="${cat.name}"
+                                        th:selected="${param.categoryId != null && param.categoryId[0] == cat.id.toString()}">
+                                </option>
+                            </optgroup>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label for="startDate" class="form-label">From Date</label>
+                        <input type="date" class="form-control" name="startDate" id="startDate" 
+                               th:value="${param.startDate != null ? param.startDate[0] : ''}">
+                    </div>
+                    <div class="col-md-2">
+                        <label for="endDate" class="form-label">To Date</label>
+                        <input type="date" class="form-control" name="endDate" id="endDate"
+                               th:value="${param.endDate != null ? param.endDate[0] : ''}">
+                    </div>
+                    <div class="col-md-3">
+                        <label for="description" class="form-label">Description</label>
+                        <input type="text" class="form-control" name="description" id="description" 
+                               placeholder="Search description..."
+                               th:value="${param.description != null ? param.description[0] : ''}">
+                    </div>
+                    <div class="col-md-1 d-flex align-items-end">
+                        <button type="submit" class="btn btn-outline-primary w-100">
+                            <i class="bi bi-search"></i>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Transactions Table -->
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h6 class="card-title mb-0">Transaction History</h6>
+                <div class="text-muted">
+                    <span th:if="${transactions.getTotalElements() > 0}" 
+                          th:text="${transactions.getNumber() * transactions.getSize() + 1} + ' - ' + 
+                                   ${transactions.getNumber() * transactions.getSize() + transactions.getNumberOfElements()} + 
+                                   ' of ' + ${transactions.getTotalElements()} + ' entries'">
+                    </span>
+                    <span th:if="${transactions.getTotalElements() == 0}">No transactions found</span>
+                </div>
+            </div>
+            <div class="card-body p-0">
+                <div th:if="${transactions.getTotalElements() == 0}" class="text-center py-5">
+                    <i class="bi bi-inbox display-4 text-muted"></i>
+                    <p class="text-muted mt-3">No transactions found. <a th:href="@{/transactions/new}">Add your first transaction</a></p>
+                </div>
+                
+                <div th:if="${transactions.getTotalElements() > 0}" class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Date</th>
+                                <th>Description</th>
+                                <th>Category</th>
+                                <th>Type</th>
+                                <th class="text-end">Amount</th>
+                                <th width="120">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="transaction : ${transactions.getContent()}">
+                                <td>
+                                    <span th:text="${#temporals.format(transaction.transactionDate, 'MMM dd, yyyy')}">Date</span>
+                                </td>
+                                <td>
+                                    <div>
+                                        <span th:text="${transaction.description}">Description</span>
+                                        <small th:if="${transaction.notes}" class="text-muted d-block" th:text="${transaction.notes}">Notes</small>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="badge rounded-pill" 
+                                          th:classappend="${transaction.category.type.name() == 'INCOME'} ? 'bg-success' : 'bg-info'"
+                                          th:text="${transaction.category.name}">
+                                        Category
+                                    </span>
+                                </td>
+                                <td>
+                                    <span class="badge rounded-pill"
+                                          th:classappend="${transaction.type.name() == 'INCOME'} ? 'bg-success' : 'bg-danger'"
+                                          th:text="${transaction.type.name()}">
+                                        Type
+                                    </span>
+                                </td>
+                                <td class="text-end">
+                                    <span class="fw-bold" 
+                                          th:classappend="${transaction.type.name() == 'INCOME'} ? 'text-success' : 'text-danger'"
+                                          th:text="${transaction.type.name() == 'INCOME' ? '+' : '-'} + '$' + ${#numbers.formatDecimal(transaction.amount, 0, 'COMMA', 2, 'POINT')}">
+                                        Amount
+                                    </span>
+                                </td>
+                                <td>
+                                    <div class="btn-group" role="group">
+                                        <a th:href="@{/transactions/{id}/edit(id=${transaction.id})}" 
+                                           class="btn btn-sm btn-outline-primary" title="Edit">
+                                            <i class="bi bi-pencil"></i>
+                                        </a>
+                                        <form th:action="@{/transactions/{id}/delete(id=${transaction.id})}" 
+                                              method="post" style="display: inline;"
+                                              onsubmit="return confirm('Are you sure you want to delete this transaction?')">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <!-- Pagination -->
+            <div th:if="${transactions.getTotalPages() > 1}" class="card-footer">
+                <nav aria-label="Transaction pagination">
+                    <ul class="pagination pagination-sm justify-content-center mb-0">
+                        <li class="page-item" th:classappend="${transactions.isFirst()} ? 'disabled'">
+                            <a class="page-link" th:href="@{/transactions(page=${transactions.getNumber() - 1}, size=${transactions.getSize()}, type=${param.type}, categoryId=${param.categoryId}, startDate=${param.startDate}, endDate=${param.endDate}, description=${param.description})}">
+                                <i class="bi bi-chevron-left"></i>
+                            </a>
+                        </li>
+                        
+                        <li th:each="pageNum : ${#numbers.sequence(0, transactions.getTotalPages() - 1)}" 
+                            class="page-item" 
+                            th:classappend="${pageNum == transactions.getNumber()} ? 'active'">
+                            <a class="page-link" 
+                               th:href="@{/transactions(page=${pageNum}, size=${transactions.getSize()}, type=${param.type}, categoryId=${param.categoryId}, startDate=${param.startDate}, endDate=${param.endDate}, description=${param.description})}"
+                               th:text="${pageNum + 1}">1</a>
+                        </li>
+                        
+                        <li class="page-item" th:classappend="${transactions.isLast()} ? 'disabled'">
+                            <a class="page-link" th:href="@{/transactions(page=${transactions.getNumber() + 1}, size=${transactions.getSize()}, type=${param.type}, categoryId=${param.categoryId}, startDate=${param.startDate}, endDate=${param.endDate}, description=${param.description})}">
+                                <i class="bi bi-chevron-right"></i>
+                            </a>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script th:src="@{/js/app.js}"></script>
+</body>
+</html>
